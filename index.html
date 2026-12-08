@@ -85,7 +85,7 @@ details.an>summary::before{content:"+ ";color:var(--teal)}details.an[open]>summa
 <h2>Deal inputs</h2>
 <div class="ctl">
  <div><div class="lab">Buyer</div><div class="seg" id="buyer"><button data-v="top2" aria-pressed="true">Top two (OpenAI, Anthropic)</button><button data-v="other">Other labs</button><button data-v="ent">Enterprise</button></div></div>
- <div><div class="lab">Rival bid on the table (to the seller)</div><div class="money">$<input type="number" id="salt" value="1.0" min="0" step="0.1" aria-label="Rival bid to the seller in millions of dollars">M</div><p class="note" style="margin:4px 0 0">What another platform, or a direct deal, would pay the data owner. Compared with our seller payout. 0 if none.</p></div>
+ <div><div class="lab">Rival bid on the table (to the seller)</div><div class="money">$<input type="number" id="salt" value="1.0" min="0" step="0.1" aria-label="Rival bid to the seller in millions of dollars">M</div><p class="note" style="margin:4px 0 0">What another platform, or a direct deal, would pay the data owner. If it's above our standard payout, we offer 5% more. 0 if none.</p></div>
  <div><div class="lab">Industry</div><select id="ind"></select></div>
  <div><div class="lab">Process areas in scope</div><div class="seg" id="areas"></div></div>
  <div><div class="lab">Target margin <output id="o_tm"></output></div><input type="range" id="tm" min="10" max="85" value="55" aria-label="Target margin"></div>
@@ -225,9 +225,10 @@ function calc(){
  $('derived').innerHTML=[['Distinct systems',tools],['Avg history',hist.toFixed(1)+' yrs'],['Avg cross-system linked',pct(linkAvg)],['Scarcity score',Math.round(scar*100)+' / 100']].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
  const share=0.18+0.27*scar,fixed=250e3;
  // suppliers are paid a share of the data's fair value (before buyer and exclusivity premiums)
- const supplier=share*wtp/(buyerM*exclM)*(1+v('up')/100),base=supplier+proc+fixed;
- // seller side: odds the data owner signs with us, comparing our payout to their best other offer
- const salt=v('salt')*1e6,sw=salt>0?1/(1+Math.exp(5*(1-supplier/salt))):0.9;
+ // seller side: we pay the standard scarcity-based share, or beat the rival bid to the seller by 5%, whichever is higher
+ const salt=v('salt')*1e6,stdPay=share*wtp/(buyerM*exclM)*(1+v('up')/100);
+ const supplier=Math.max(stdPay,salt*1.05),base=supplier+proc+fixed,beatRival=salt*1.05>stdPay;
+ const sw=salt>0?1/(1+Math.exp(5*(1-supplier/salt))):0.9;
  const cost=()=>base,priceAt=m=>base/Math.max(0.05,1-m),margin=P=>P>0?(P-base)/P:0;
  const q=v('q')/100,k=v('k');
  const rivals=['bid1','bid2'].map(id=>v(id)*1e6).filter(x=>x>0);
@@ -244,7 +245,7 @@ function calc(){
  const tcvPay=P=>{let s=P,alive=1;for(let m=1;m<=term;m++){alive*=1-churn;s+=alive*refreshVal(P)*1.1}return s};
  const refCost=Math.min(.9,share+proc/Math.max(value,1)*0.6);
  const tcvMargin=(P,t)=>(P-cost(P)+(t-P)*(1-refCost))/t;
- M={wtp,floor,target,best,cost,margin,win,ev,sw,supplier,salt,proc,fixed,fair:wtp/(buyerM*exclM),rivals,anchor,lo,hi,share,scar,q,tcvPre,tcvPay,tcvMargin,term,disc,refR,churn,nrec,indK};
+ M={wtp,floor,target,best,cost,margin,win,ev,sw,supplier,salt,beatRival,stdPay,proc,fixed,fair:wtp/(buyerM*exclM),rivals,anchor,lo,hi,share,scar,q,tcvPre,tcvPay,tcvMargin,term,disc,refR,churn,nrec,indK};
  [['tm','%'],['term',' mo'],['up','%'],['depth',''],['dup','%'],['miss','%'],['ref','%'],['disc','%'],['churn','%'],['mm','%'],['q','%'],['k','']].forEach(([id,u])=>$('o_'+id).textContent=v(id)+u);
  const offer=Math.max(target,best,floor); // open at the best-profit price, never below the target margin
  M.offer=offer;
@@ -306,7 +307,7 @@ function glance(o){
  WF={rev,seller,steps,fixed:M.fixed,gross,tax,net};
  const cls=x=>x>=0?'pos':'neg';
  $('glance').innerHTML=`
- <div><h3>To win the seller</h3><div class="big">${fmt(seller)}</div><p>payout to the data owner, ${pct(seller/M.fair)} of the data's fair value</p><p>vs rival bid on the table ${M.salt?fmt(M.salt):'none'} ·<strong>seller odds ${pct(M.sw)}</strong></p></div>
+ <div><h3>To win the seller</h3><div class="big">${fmt(seller)}</div><p>payout to the data owner, ${pct(seller/M.fair)} of the data's fair value${M.beatRival?`, set to beat the rival by 5% (standard payout ${fmt(M.stdPay)})`:''}</p><p>vs rival bid on the table ${M.salt?fmt(M.salt):'none'} ·<strong>seller odds ${pct(M.sw)}</strong></p></div>
  <div><h3>To win the buyer</h3><div class="big">${fmt(rev)}</div><p>${o[0]} upfront price${M.rivals.length?`, vs rival price to buyer ${fmt(Math.min(...M.rivals))}`:''}</p><p>contract value ${fmt(o[5])} · <strong>buyer odds ${pct(M.win(rev))}</strong></p></div>
  <div><h3>What we make</h3><div class="big ${cls(net)}">${fmt(net)} <span style="font-size:.5em">net</span></div><p>Gross margin <strong class="${cls(gross)}">${fmt(gross)} (${pct(gross/rev)})</strong></p><p>Net margin after 25% tax <strong class="${cls(net)}">${fmt(net)} (${pct(net/rev)})</strong></p></div>`;
  drawWF();
