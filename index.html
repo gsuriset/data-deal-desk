@@ -27,7 +27,7 @@ h1{font-size:clamp(28px,3.6vw,42px)}h2{font-size:23px;margin-bottom:12px}
 .opt:first-child{border-top:0}.opt b{font-family:"Libre Caslon Text",serif;font-weight:700;color:var(--teal)}
 .opt p{margin:0;font-size:17px}.opt .risk{grid-column:2;color:var(--mute);font-size:14px}
 .hist{margin:10px 0 0;font-size:15px}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:16px;border-top:2px solid var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-top:16px;border-top:2px solid var(--ink)}
 .kpis div{padding:10px 12px 4px 0}.kpis span{display:block;color:var(--mute);font-size:13px}.kpis b{font-family:"Libre Caslon Text",serif;font-size:clamp(22px,2.6vw,30px);font-weight:400}
 .glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-bottom:18px}
 .glance>div{padding:12px 20px 12px 0}.glance>div+div{border-left:1px solid var(--rule);padding-left:20px}
@@ -249,7 +249,8 @@ function calc(){
  // the buyer's reference price blends what the data is worth to them with the best rival offer
  const anchor=rivals.length?0.5*wtp+0.5*Math.min(...rivals)*q:wtp;
  const win=P=>{const a=1/(1+Math.exp(k*(P/anchor-1)));return P>wtp*1.25?a*0.3:a};
- const ev=P=>win(P)*sw*(P-cost(P)); // a deal needs both sides to sign
+ const smR=v('sm')/100;
+ const ev=P=>win(P)*sw*(P-cost(P)-P*smR); // a deal needs both sides to sign; profit is after S&M
  const floor=priceAt(v('mm')/100),target=priceAt(v('tm')/100);
  let best=floor,bv=-Infinity;const lo=floor*0.6,hi=Math.max(target,wtp,anchor)*1.4;
  for(let i=0;i<=300;i++){const P=lo+(hi-lo)*i/300;if(P<floor)continue;const e=ev(P);if(e>bv){bv=e;best=P}}
@@ -331,7 +332,7 @@ function recs(offer,H){
  $('histline').textContent='';
  const o=opts[better];
  glance(o);
- $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Deal closes (both)',pct(M.win(o[1])*M.sw)],["Contract value, today's $",fmt(o[6])]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Net margin (after S&M, tax)',pct(trueNet(o[1]))],["Contract value, today's $",fmt(o[6])],["Lifetime value incl. resale, today's $",fmt(M.lifeNPV)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 const TAX=0.25;
 const trueNet=P=>{const op=P-M.cost(P)-P*M.sm;return (op>0?op*(1-TAX):op)/P};
@@ -355,6 +356,7 @@ function curve(o){
  }
  RC={rows,T,H};drawRC();
  const L=rows[rows.length-1],tot=L.cU+L.cF+L.cS;
+ M.lifeNPV=nRev;
  $('rcsum').innerHTML=[['Lifetime revenue',fmt(tot)],['Primary buyer',fmt(L.cU+L.cF)],['Resale after lock-in',fmt(L.cS)],['Lifetime net profit',fmt(L.net)],['Lifetime net margin',pct(tot?L.net/tot:0)],["Lifetime revenue, today's $",fmt(nRev)],["Lifetime net profit, today's $",fmt(nOp>0?nOp*(1-TAX):nOp)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 const rsvg=$('rc');
