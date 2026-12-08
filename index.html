@@ -139,6 +139,8 @@ details.an>summary::before{content:"+ ";color:var(--teal)}details.an[open]>summa
 <fieldset><legend>Contract mechanics</legend>
 <label class="r">Monthly refresh (% of base volume) <output id="o_ref"></output><input type="range" id="ref" min="0" max="15" value="4"></label>
 <label class="r">Prepay discount on refreshes <output id="o_disc"></output><input type="range" id="disc" min="0" max="40" value="15"></label>
+<label class="r">Refresh value decline per month <output id="o_dec"></output><input type="range" id="dec" min="0" max="6" step="0.5" value="2.5"></label>
+<label class="r">Discount rate for today's value (annual) <output id="o_dr"></output><input type="range" id="dr" min="0" max="25" value="12"></label>
 <label class="r">Refresh churn per month (pay-as-you-go) <output id="o_churn"></output><input type="range" id="churn" min="0" max="20" value="6"></label>
 <label class="r">Walk-away (minimum) margin <output id="o_mm"></output><input type="range" id="mm" min="0" max="60" value="25"></label>
 </fieldset>
@@ -253,8 +255,12 @@ function calc(){
  for(let i=0;i<=300;i++){const P=lo+(hi-lo)*i/300;if(P<floor)continue;const e=ev(P);if(e>bv){bv=e;best=P}}
  const term=v('term'),refR=v('ref')/100,disc=v('disc')/100,churn=v('churn')/100;
  const refreshVal=P=>P*refR*1.15;
- const tcvPre=P=>P+refreshVal(P)*term*(1-disc);
- const tcvPay=P=>{let s=P,alive=1;for(let m=1;m<=term;m++){alive*=1-churn;s+=alive*refreshVal(P)*1.1}return s};
+ // each later refresh is worth less to the buyer (decay); later cash is worth less today (discount rate)
+ const dec=v('dec')/100,mr=v('dr')/100/12,dk=m=>Math.pow(1-dec,m-1),df=m=>Math.pow(1+mr,-m);
+ let decSum=0;for(let m=1;m<=term;m++)decSum+=dk(m);
+ const tcvPre=P=>P+refreshVal(P)*decSum*(1-disc); // prepaid at signing, so today's value is the same
+ const tcvPay=P=>{let s=P,alive=1;for(let m=1;m<=term;m++){alive*=1-churn;s+=alive*refreshVal(P)*1.1*dk(m)}return s};
+ const npvPay=P=>{let s=P,alive=1;for(let m=1;m<=term;m++){alive*=1-churn;s+=alive*refreshVal(P)*1.1*dk(m)*df(m)}return s};
  const refCost=Math.min(.9,share+proc/Math.max(value,1)*0.6);
  const tcvMargin=(P,t)=>(P-cost(P)+(t-P)*(1-refCost))/t;
  // resale after lock-in: the other top-two lab(s) and N other labs, at a share of fair value
@@ -262,8 +268,8 @@ function calc(){
  const nTop=st.resale==='all'?(st.buyer==='top2'?1:2):0;
  const resaleBuyers=[...Array(nTop).fill(1.35),...Array(nl).fill(1.0)];
  const resaleRev=resaleBuyers.reduce((s,m)=>s+fair*m*rp*0.6,0);
- M={wtp,floor,target,best,cost,margin,win,ev,sw,supplier,salt,beatRival,stdPay,proc,fixed,fair,refCost,sm:v('sm')/100,resaleBuyers,resaleRev,share,rivals,anchor,lo,hi,share,scar,q,tcvPre,tcvPay,tcvMargin,term,disc,refR,churn,nrec,indK};
- [['tm','%'],['term',' mo'],['up','%'],['nlabs',''],['rp','%'],['sm','%'],['depth',''],['dup','%'],['miss','%'],['ref','%'],['disc','%'],['churn','%'],['mm','%'],['q','%'],['k','']].forEach(([id,u])=>$('o_'+id).textContent=v(id)+u);
+ M={dk,df,npvPay,wtp,floor,target,best,cost,margin,win,ev,sw,supplier,salt,beatRival,stdPay,proc,fixed,fair,refCost,sm:v('sm')/100,resaleBuyers,resaleRev,share,rivals,anchor,lo,hi,share,scar,q,tcvPre,tcvPay,tcvMargin,term,disc,refR,churn,nrec,indK};
+ [['tm','%'],['term',' mo'],['up','%'],['nlabs',''],['rp','%'],['sm','%'],['dec','%'],['dr','%'],['depth',''],['dup','%'],['miss','%'],['ref','%'],['disc','%'],['churn','%'],['mm','%'],['q','%'],['k','']].forEach(([id,u])=>$('o_'+id).textContent=v(id)+u);
  const offer=Math.max(target,best,floor); // open at the best-profit price, never below the target margin
  M.offer=offer;
  const H=history(offer);
@@ -301,11 +307,12 @@ function risks(P,kind,H){
  return r.slice(0,3).join('; ');
 }
 function recs(offer,H){
- const preP=offer,payP=offer*1.08,preTCV=M.tcvPre(preP),payTCV=M.tcvPay(payP);
+ const preP=offer,payP=offer*1.08,preTCV=M.tcvPre(preP),payTCV=M.tcvPay(payP),payNPV=M.npvPay(payP);
  const opts=[
-  ['Option A',preP,`a prepaid ${M.term}-month lock-in with ${pct(M.refR)} monthly refreshes included at a ${pct(M.disc)} discount (contract value ${fmt(preTCV)})`,M.tcvMargin(preP,preTCV),'pre',preTCV],
-  ['Option B',payP,`one-time access plus pay-as-you-go monthly refreshes (expected contract value ${fmt(payTCV)} after churn)`,M.tcvMargin(payP,payTCV),'pay',payTCV]];
- const better=opts[0][5]*opts[0][3]>=opts[1][5]*opts[1][3]?0:1;
+  ['Option A',preP,`a prepaid ${M.term}-month lock-in with ${pct(M.refR)} monthly refreshes included at a ${pct(M.disc)} discount (contract value ${fmt(preTCV)}, all paid at signing)`,M.tcvMargin(preP,preTCV),'pre',preTCV,preTCV],
+  ['Option B',payP,`one-time access plus pay-as-you-go monthly refreshes (expected contract value ${fmt(payTCV)} after churn, ${fmt(payNPV)} in today's money)`,M.tcvMargin(payP,payTCV),'pay',payTCV,payNPV]];
+ // compare options on today's value of their contract profit
+ const better=opts[0][6]*opts[0][3]>=opts[1][6]*opts[1][3]?0:1;
  const who={top2:'a top-two lab',other:'another frontier lab',ent:'an enterprise buyer'}[st.buyer];
  $('headline').textContent=`Lead with ${opts[better][0]} for ${who}: ${fmt(opts[better][1])} up front, walk away below ${fmt(M.floor)}`;
  const why=P=>{
@@ -324,7 +331,7 @@ function recs(offer,H){
  $('histline').textContent='';
  const o=opts[better];
  glance(o);
- $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Deal closes (both)',pct(M.win(o[1])*M.sw)],['Contract value',fmt(o[5])]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Deal closes (both)',pct(M.win(o[1])*M.sw)],["Contract value, today's $",fmt(o[6])]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 const TAX=0.25;
 const trueNet=P=>{const op=P-M.cost(P)-P*M.sm;return (op>0?op*(1-TAX):op)/P};
@@ -333,20 +340,22 @@ const resaleWho=()=>{const t=M.resaleBuyers.filter(m=>m>1).length,o=M.resaleBuye
 let RC=null;
 function curve(o){
  const P=o[1],kind=o[4],T=M.term,H=T+24,refM=P*M.refR*1.15;
- const rows=[];let cR=0,cU=0,cF=0,cS=0,cCost=0,alive=1;
+ const rows=[];let cR=0,cU=0,cF=0,cS=0,cCost=0,alive=1,nRev=0,nOp=0,decSum=0;
+ for(let m=1;m<=T;m++)decSum+=M.dk(m);
  for(let m=0;m<=H;m++){
   let up=0,ref=0,res=0,cost=0;
-  if(m===0){up=P;cost+=M.cost(P);if(kind==='pre'){ref=refM*T*(1-M.disc)}}
-  if(kind==='pay'&&m>=1&&m<=T){alive*=1-M.churn;ref=alive*refM*1.1}
+  if(m===0){up=P;cost+=M.cost(P);if(kind==='pre'){ref=refM*decSum*(1-M.disc)}}
+  if(kind==='pay'&&m>=1&&m<=T){alive*=1-M.churn;ref=alive*refM*1.1*M.dk(m)}
   if(m===T+1)res=M.resaleRev;
   cost+=ref*M.refCost+res*(M.share+0.05);
   cost+=(up+ref+res)*M.sm;
   cU+=up;cF+=ref;cS+=res;cCost+=cost;
+  nRev+=(up+ref+res)*M.df(m);nOp+=(up+ref+res-cost)*M.df(m);
   const op=cU+cF+cS-cCost;rows.push({m,cU,cF,cS,net:op>0?op*(1-TAX):op});
  }
  RC={rows,T,H};drawRC();
  const L=rows[rows.length-1],tot=L.cU+L.cF+L.cS;
- $('rcsum').innerHTML=[['Lifetime revenue',fmt(tot)],['Primary buyer',fmt(L.cU+L.cF)],['Resale after lock-in',fmt(L.cS)],['Lifetime net profit',fmt(L.net)],['Lifetime net margin',pct(tot?L.net/tot:0)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ $('rcsum').innerHTML=[['Lifetime revenue',fmt(tot)],['Primary buyer',fmt(L.cU+L.cF)],['Resale after lock-in',fmt(L.cS)],['Lifetime net profit',fmt(L.net)],['Lifetime net margin',pct(tot?L.net/tot:0)],["Lifetime revenue, today's $",fmt(nRev)],["Lifetime net profit, today's $",fmt(nOp>0?nOp*(1-TAX):nOp)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 const rsvg=$('rc');
 function drawRC(){
