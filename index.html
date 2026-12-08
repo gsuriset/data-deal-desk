@@ -3,161 +3,186 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Data Deal Desk</title>
-<meta name="claude:search" content="An executive pricing tool for a data marketplace that licenses cleaned, anonymized enterprise data (engineering, sales, recruiting, support, finance, agent logs) to frontier AI labs and enterprises. Executives pick the buyer, industry, process areas and rival bid, and get a one-line offer and walk-away recommendation, checked against a chart of past deals won and lost. A detailed analyst model sits underneath. Styled like a central bank bulletin.">
+<meta name="claude:search" content="An executive pricing tool for a data marketplace that buys enterprise data from suppliers (engineering, sales, recruiting, support, finance, agent logs), cleans and anonymizes it, and licenses it to frontier AI labs and enterprises. Inputs sit in a side panel; two option cards show what to pay the seller, what to charge the buyer and the net margin, with reasons and risks. Tabs show a revenue waterfall, the deal over time, past deals and bidding strategies.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* VOICE: a bank bulletin desk note — calm, exact, money first.
-   IDEA: a one-page deal memo an executive signs off, with the analyst workings folded underneath.
-   PICTURE: past deals won and lost plotted by size and price, with today's offer dropped onto them.
-   COLOUR and TYPE: white, ink, deep teal; Libre Caslon titles, Inter body.
-   LAYOUT: recommendation, six controls, two charts, strategies, then the analyst model in a fold. */
+   IDEA: a deal desk: levers on the left, the signed-off answer on the right.
+   PICTURE: two option cards with three big numbers each; charts one tab away.
+   COLOUR and TYPE: white, ink, deep teal; Libre Caslon figures and titles, Inter body.
+   LAYOUT: sticky input panel | headline, option cards, odds strip, tabbed detail; analyst model folded below. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5b6168,#93a2a4);
---rule:light-dark(#d9dddf,#25333a);--teal:light-dark(#0b5d63,#5cc3c9);--tint:light-dark(#eef5f5,#13232a);
+--rule:light-dark(#d9dddf,#25333a);--teal:light-dark(#0b5d63,#5cc3c9);--tint:light-dark(#f2f6f6,#121e22);
+--panel:light-dark(#f7f9f9,#10191c);
 --warn:light-dark(#a1460c,#f0a36b);--bad:light-dark(#a3202c,#ff8a92);--ok:light-dark(#1f6b3a,#7fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-.band{padding:clamp(22px,3vw,44px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
-h1{font-size:clamp(28px,3.6vw,42px)}h2{font-size:23px;margin-bottom:12px}
-.sub{color:var(--mute);max-width:72ch;margin:8px 0 0}
-.rec{background:var(--tint);border-bottom:1px solid var(--rule)}
-.opt{display:grid;grid-template-columns:120px 1fr;gap:4px 18px;padding:12px 0;border-top:1px solid var(--rule)}
-.opt:first-child{border-top:0}.opt b{font-family:"Libre Caslon Text",serif;font-weight:700;color:var(--teal)}
-.opt p{margin:0;font-size:17px}.opt .risk{grid-column:2;color:var(--mute);font-size:14px}
-.hist{margin:10px 0 0;font-size:15px}
-.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-top:16px;border-top:2px solid var(--ink)}
-.kpis div{padding:10px 12px 4px 0}.kpis span{display:block;color:var(--mute);font-size:13px}.kpis b{font-family:"Libre Caslon Text",serif;font-size:clamp(22px,2.6vw,30px);font-weight:400}
-.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-bottom:18px}
-.glance>div{padding:12px 20px 12px 0}.glance>div+div{border-left:1px solid var(--rule);padding-left:20px}
-.glance h3{margin:0 0 4px;font:600 14px Inter,sans-serif;color:var(--mute)}
-.glance .big{font-family:"Libre Caslon Text",serif;font-size:clamp(28px,3.4vw,40px);line-height:1.1}
-.glance p{margin:4px 0 0;font-size:14px}.glance .pos{color:var(--ok)}.glance .neg{color:var(--bad)}
-.wf{min-height:360px}
-@media(max-width:700px){.glance{grid-template-columns:1fr}.glance>div+div{border-left:0;border-top:1px solid var(--rule);padding-left:0}}
-.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 32px}
-.ctl>div{border-top:1px solid var(--rule);padding-top:10px}
-.lab{font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}.lab output{font-weight:600;color:var(--teal)}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
-.fig{position:relative;min-height:320px;border-bottom:1px solid var(--ink)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.figs div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.figs span{color:var(--mute)}.figs b{font-weight:600;white-space:nowrap}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}
-fieldset{border:0;border-top:2px solid var(--ink);padding:10px 0 0;margin:0}
-legend{font-family:"Libre Caslon Text",serif;font-size:19px;padding-right:10px}
-label.r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;margin:10px 0;align-items:center}
-label.r output{font-weight:600}label.r input[type=range],label.r select{grid-column:1/-1}
-input[type=range]{width:100%;accent-color:var(--teal);height:28px}
-select,input[type=number],textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;min-height:44px;width:100%}
-.money{display:flex;align-items:center;gap:6px}.money input{font-size:20px;font-weight:600}
-.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button,.btn{font:inherit;font-size:14px;padding:9px 12px;min-height:44px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:21px;margin-bottom:10px}
+.top{padding:18px max(3vw,16px) 0;max-width:1440px;margin:0 auto;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.top .name{font-family:"Libre Caslon Text",serif;font-size:18px}.top .tag{color:var(--mute);font-size:13px}
+.app{max-width:1440px;margin:0 auto;padding:14px max(3vw,16px) 40px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+main{grid-column:2;grid-row:1}aside{grid-column:1;grid-row:1}
+/* inputs */
+aside{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+aside h3{font:600 12px Inter,sans-serif;color:var(--mute);margin:16px 0 8px;letter-spacing:.02em}aside h3:first-child{margin-top:0}
+.f{margin-bottom:12px}.lab{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}.lab output{color:var(--teal)}
+.hint{font-size:12px;color:var(--mute);margin:3px 0 0}
+input[type=range]{width:100%;accent-color:var(--teal);height:26px;margin:0}
+select,input[type=number],textarea{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;min-height:40px;width:100%}
+.money{display:flex;align-items:center;gap:6px}.money input{font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:5px}.seg button,.btn{font:inherit;font-size:13px;padding:7px 10px;min-height:36px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--teal);color:var(--bg);border-color:var(--teal)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+/* answer */
+h1{font-size:clamp(24px,2.6vw,34px);margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{border:1px solid var(--rule);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.card.pref{border:2px solid var(--teal);background:var(--tint)}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card header b{font-family:"Libre Caslon Text",serif;font-size:19px;font-weight:400}
+.badge{font-size:12px;font-weight:600;color:var(--bg);background:var(--teal);border-radius:20px;padding:2px 10px;white-space:nowrap}
+.card .struct{font-size:13px;color:var(--mute);margin:-6px 0 0}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-block:1px solid var(--rule);padding:10px 0}
+.nums span{display:block;font-size:12px;color:var(--mute)}.nums b{font-family:"Libre Caslon Text",serif;font-size:clamp(20px,2vw,27px);font-weight:400;white-space:nowrap}
+.nums small{display:block;font-size:12px;color:var(--mute)}
+.walk{font-size:14px}
+.why{margin:0;padding-left:18px;font-size:13px}.why li{margin:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:12px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);color:var(--warn);border-radius:20px;padding:2px 9px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:18px 0 6px;border:1px solid var(--rule);border-radius:10px}
+.kpis div{padding:10px 14px}.kpis div+div{border-left:1px solid var(--rule)}
+.kpis span{display:block;color:var(--mute);font-size:12px}.kpis b{font-size:20px;font-weight:600}
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:22px 0 16px;overflow-x:auto}
+.tabs button{font:inherit;font-size:14px;font-weight:500;background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);padding:10px 12px;cursor:pointer;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--teal)}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-bottom:14px}
+.glance>div{padding:4px 18px 8px 0}.glance>div+div{border-left:1px solid var(--rule);padding-left:18px}
+.glance h3{margin:0 0 2px;font:600 13px Inter,sans-serif;color:var(--mute)}
+.glance .big{font-family:"Libre Caslon Text",serif;font-size:28px;line-height:1.15}
+.glance p{margin:3px 0 0;font-size:13px}.pos{color:var(--ok)}.neg{color:var(--bad)}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}.two.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}.wf{min-height:350px}
+.figs div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.figs span{color:var(--mute)}.figs b{font-weight:600;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin:8px 0}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.note{font-size:12px;color:var(--mute)}.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid currentColor}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right}
-th{font-weight:600;color:var(--mute);border-bottom:1px solid var(--ink)}th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}th:first-child,td:first-child{text-align:left}
 td input[type=number]{width:84px;text-align:right;min-height:36px;padding:4px 6px}
-tr.best td{background:var(--tint);font-weight:600}
-.note{font-size:13px;color:var(--mute)}.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid currentColor}
-.scroll{overflow-x:auto}
-details.an{border-top:2px solid var(--ink)}details.an>summary{cursor:pointer;font-family:"Libre Caslon Text",serif;font-size:23px;padding:14px 0;list-style:none}
+tr.best td{background:var(--tint);font-weight:600}.scroll{overflow-x:auto}
+details.an{margin-top:30px;border-top:1px solid var(--rule)}details.an>summary{cursor:pointer;font-family:"Libre Caslon Text",serif;font-size:20px;padding:14px 0;list-style:none}
 details.an>summary::before{content:"+ ";color:var(--teal)}details.an[open]>summary::before{content:"– "}
-.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin:8px 0}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-@media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ctl,.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
-@media(max-width:600px){.ctl,.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.opt{grid-template-columns:1fr}.opt .risk{grid-column:1}table{font-size:13px}}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 30px}
+fieldset{border:0;border-top:1px solid var(--ink);padding:10px 0 0;margin:0}legend{font-family:"Libre Caslon Text",serif;font-size:17px;padding-right:10px}
+label.r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;margin:10px 0;align-items:center}label.r output{font-weight:600}label.r input[type=range],label.r select{grid-column:1/-1}
+.sub{color:var(--mute);max-width:72ch;margin:0 0 12px;font-size:14px}
+@media(max-width:1100px){.cards{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis div:nth-child(4){border-left:0}.kpis div:nth-child(n+4){border-top:1px solid var(--rule)}}
+@media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;max-height:none;grid-column:1;grid-row:2}main{grid-column:1;grid-row:1}.two,.two.even,.grid{grid-template-columns:1fr}}
+@media(max-width:600px){.glance{grid-template-columns:1fr}.glance>div+div{border-left:0;border-top:1px solid var(--rule);padding:8px 0 0}.kpis{grid-template-columns:1fr 1fr}.kpis div{border-left:0!important;border-top:1px solid var(--rule)}.kpis div:nth-child(-n+2){border-top:0}.nums b{font-size:21px}table{font-size:13px}}
 </style></head><body>
 
-<section class="band rec"><div class="wrap">
-<h1 id="headline">Data Deal Desk</h1>
-<div id="recs" style="margin-top:14px"></div>
-<p class="hist" id="histline"></p>
-<div class="kpis" id="kpis"></div>
-</div></section>
+<div class="top"><span class="name">Data Deal Desk</span><span class="tag">Price a data licence: what to pay the seller, what to charge the buyer, what we keep. Sample figures.</span></div>
 
-<section class="band"><div class="wrap">
-<h2>Deal at a glance</h2>
-<div class="glance" id="glance"></div>
-<div class="fig wf"><svg id="wf" role="img" aria-label="Revenue waterfall from buyer price to net margin"></svg></div>
-<p class="note">Waterfall for the preferred option's upfront price. Processing cost is split across pipeline steps; S&amp;M is charged on revenue; tax at 25% applies to operating margin when positive.</p>
-</div></section>
+<div class="app">
+<main>
+ <h1 id="headline">Data Deal Desk</h1>
+ <div class="cards" id="recs"></div>
+ <p id="histline" hidden></p>
+ <div class="kpis" id="kpis"></div>
 
-<section class="band" style="padding-top:0"><div class="wrap two">
-<div><h2>Deal revenue over time</h2>
- <div class="fig"><svg id="rc" role="img" aria-label="Cumulative revenue and net profit by month"></svg></div>
- <div class="key"><span><i style="background:var(--ink)"></i>Primary upfront</span><span><i style="background:var(--teal)"></i>Refreshes</span><span><i style="background:var(--ok)"></i>Resale after lock-in</span><span><i style="background:var(--warn)"></i>Cumulative net profit</span></div>
- <p class="note">Cumulative, preferred option, from signing to 24 months after lock-in. Costs include seller payout, processing, refresh delivery, S&amp;M and 25% tax.</p></div>
-<div><h2>Lifetime view</h2><div class="figs" id="rcsum"></div></div>
-</div></section>
+ <div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-t="money">Where the money goes</button>
+  <button role="tab" aria-selected="false" data-t="time">Deal over time</button>
+  <button role="tab" aria-selected="false" data-t="market">Market context</button>
+  <button role="tab" aria-selected="false" data-t="strat">Strategies</button>
+ </div>
 
-<section class="band" style="padding-top:0"><div class="wrap">
-<h2>Deal inputs</h2>
-<div class="ctl">
- <div><div class="lab">Buyer</div><div class="seg" id="buyer"><button data-v="top2" aria-pressed="true">Top two (OpenAI, Anthropic)</button><button data-v="other">Other labs</button><button data-v="ent">Enterprise</button></div></div>
- <div><div class="lab">Rival bid on the table (to the seller)</div><div class="money">$<input type="number" id="salt" value="1.0" min="0" step="0.1" aria-label="Rival bid to the seller in millions of dollars">M</div><p class="note" style="margin:4px 0 0">What another platform, or a direct deal, would pay the data owner. If it's above our standard payout, we offer 5% more. 0 if none.</p></div>
- <div><div class="lab">Industry</div><select id="ind"></select></div>
- <div><div class="lab">Process areas in scope</div><div class="seg" id="areas"></div></div>
- <div><div class="lab">Target margin <output id="o_tm"></output></div><input type="range" id="tm" min="10" max="85" value="55" aria-label="Target margin"></div>
- <div><div class="lab">Lock-in term <output id="o_term"></output></div><input type="range" id="term" min="3" max="36" value="12" aria-label="Lock-in term in months">
+ <section data-p="money">
+  <div class="glance" id="glance"></div>
+  <div class="fig wf"><svg id="wf" role="img" aria-label="Revenue waterfall from buyer price to net margin"></svg></div>
+  <p class="note">Preferred option's upfront price. Processing split across pipeline steps; S&amp;M charged on revenue; 25% tax on operating margin when positive.</p>
+ </section>
+
+ <section data-p="time" hidden><div class="two">
+  <div><div class="fig"><svg id="rc" role="img" aria-label="Cumulative revenue and net profit by month"></svg></div>
+   <div class="key"><span><i style="background:var(--ink)"></i>Upfront</span><span><i style="background:var(--teal)"></i>Refreshes</span><span><i style="background:var(--ok)"></i>Resale after lock-in</span><span><i style="background:var(--warn)"></i>Net profit</span></div>
+   <p class="note">Cumulative, from signing to 24 months after lock-in.</p></div>
+  <div><h2>Lifetime view</h2><div class="figs" id="rcsum"></div></div>
+ </div></section>
+
+ <section data-p="market" hidden><div class="two even">
+  <div><h2>Past deals: won and lost</h2>
+   <div class="seg" id="hf" style="margin-bottom:6px"><button data-v="ind" aria-pressed="true">Same industry</button><button data-v="buyer" aria-pressed="false">Same buyer type</button><button data-v="size" aria-pressed="true">Similar size</button></div>
+   <div class="fig"><svg id="hchart" role="img" aria-label="Past deals by package size and price"></svg></div>
+   <div class="key"><span><i style="background:var(--ok)"></i>Won</span><span><i style="background:var(--bad)"></i>Lost</span><span><i style="background:var(--rule)"></i>Not similar</span><span><i style="background:var(--teal)"></i>Today's offer</span></div>
+   <p class="note">Package size (M records, log scale) vs upfront price. Sample history.</p></div>
+  <div><h2>Price vs expected profit</h2>
+   <div class="fig"><svg id="chart" role="img" aria-label="Expected profit by offer price"></svg></div>
+   <p class="note">Expected profit = buyer odds × seller odds × (price − cost − S&amp;M). Solid: offer. Dashed: walk-away. Grey ticks: rival prices to the buyer.</p></div>
+ </div></section>
+
+ <section data-p="strat" hidden>
+  <div class="scroll"><table id="strat"><thead><tr><th>Strategy</th><th>Upfront price</th><th>Margin</th><th>Buyer odds</th><th>Deal odds (both sides)</th><th>Expected profit</th><th>Prepaid TCV</th><th>Pay-as-you-go TCV</th></tr></thead><tbody></tbody></table></div>
+ </section>
+
+ <details class="an"><summary>Analyst model and assumptions</summary>
+ <p class="sub">Value is priced by process area and the systems it runs on. It rises with uniqueness, history, volume and links across systems. Outcome-verified threads earn the top multiple. Agent run logs are new each month and feed refreshes.</p>
+ <div class="scroll"><table id="mix"><thead><tr><th>Process area</th><th>Systems in scope</th><th>Records (M)</th><th>History (yrs)</th><th>Cross-system linked %</th><th>Outcome-verified %</th><th>Base $/rec</th><th>Clean + PII $/rec</th><th>Value share</th></tr></thead><tbody></tbody></table></div>
+ <div class="grid" style="margin-top:20px">
+ <fieldset><legend>Scarcity &amp; quality</legend>
+ <label class="r">Handoffs per linked thread <output id="o_depth"></output><input type="range" id="depth" min="1" max="30" value="6"></label>
+ <div class="figs" id="derived"></div>
+ <label class="r">Duplicates removed <output id="o_dup"></output><input type="range" id="dup" min="0" max="50" value="14"></label>
+ <label class="r">Dropped for missing data <output id="o_miss"></output><input type="range" id="miss" min="0" max="40" value="8"></label>
+ </fieldset>
+ <fieldset><legend>Contract mechanics</legend>
+ <label class="r">Monthly refresh (% of base volume) <output id="o_ref"></output><input type="range" id="ref" min="0" max="15" value="4"></label>
+ <label class="r">Prepay discount on refreshes <output id="o_disc"></output><input type="range" id="disc" min="0" max="40" value="15"></label>
+ <label class="r">Refresh value decline per month <output id="o_dec"></output><input type="range" id="dec" min="0" max="6" step="0.5" value="2.5"></label>
+ <label class="r">Discount rate for today's value (annual) <output id="o_dr"></output><input type="range" id="dr" min="0" max="25" value="12"></label>
+ <label class="r">Refresh churn per month (pay-as-you-go) <output id="o_churn"></output><input type="range" id="churn" min="0" max="20" value="6"></label>
+ <label class="r">Walk-away (minimum) margin <output id="o_mm"></output><input type="range" id="mm" min="0" max="60" value="25"></label>
+ </fieldset>
+ <fieldset><legend>Bidding</legend>
+ <label class="r">Our quality edge vs rivals <output id="o_q"></output><input type="range" id="q" min="70" max="160" value="115"></label>
+ <label class="r">Buyer price sensitivity <output id="o_k"></output><input type="range" id="k" min="2" max="15" value="6"></label>
+ <label class="r">Rival price quoted to the buyer ($M, 0 = none)<input type="number" id="bid1" value="4.2" min="0" step="0.1" style="grid-column:1/-1"></label>
+ <label class="r">Supplier selling direct to the buyer ($M, 0 = none)<input type="number" id="bid2" value="0" min="0" step="0.1" style="grid-column:1/-1"></label>
+ </fieldset>
+ </div>
+ <h2 style="margin-top:24px">Your deal history</h2>
+ <p class="note">One deal per line: industry, buyer, records (M), upfront price ($M), won (1) or lost (0). Industry is consumer, tech, finance, health, legal or industrial; buyer is top2, other or ent.</p>
+ <textarea id="csv" rows="5" spellcheck="false" placeholder="tech,top2,40,3.8,1"></textarea>
+ <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="load">Replace history with these deals</button><button class="btn" id="reset">Restore sample history</button><span class="note" id="csvmsg" style="align-self:center"></span></div>
+ </details>
+ <p class="note" style="margin-top:14px">All figures are illustrative sample values. Replace volumes, prices, costs and deal history with your own before quoting.</p>
+</main>
+
+<aside aria-label="Deal inputs">
+ <h3>The deal</h3>
+ <div class="f"><div class="lab">Buyer</div><div class="seg" id="buyer"><button data-v="top2" aria-pressed="true">Top two labs</button><button data-v="other">Other labs</button><button data-v="ent">Enterprise</button></div></div>
+ <div class="f"><div class="lab">Industry</div><select id="ind" aria-label="Industry"></select></div>
+ <div class="f"><div class="lab">Process areas</div><div class="seg" id="areas"></div></div>
+
+ <h3>Winning the seller</h3>
+ <div class="f"><div class="lab">Rival bid to the seller</div><div class="money">$<input type="number" id="salt" value="1.0" min="0" step="0.1" aria-label="Rival bid to the seller in millions of dollars">M</div><p class="hint">We beat it by 5% if it's above our standard payout. 0 if none.</p></div>
+ <div class="f"><div class="lab">Extra payout to seller <output id="o_up"></output></div><input type="range" id="up" min="0" max="60" value="0" aria-label="Extra payout to seller"></div>
+
+ <h3>Terms</h3>
+ <div class="f"><div class="lab">Target margin <output id="o_tm"></output></div><input type="range" id="tm" min="10" max="85" value="55" aria-label="Target margin"></div>
+ <div class="f"><div class="lab">Lock-in <output id="o_term"></output></div><input type="range" id="term" min="3" max="36" value="12" aria-label="Lock-in term in months">
   <div class="seg" id="excl" style="margin-top:6px"><button data-v="0" aria-pressed="true">Non-exclusive</button><button data-v="1">Exclusive</button></div></div>
- <div><div class="lab">After lock-in, also sell to</div><div class="seg" id="resale"><button data-v="none">No one</button><button data-v="other">Other labs</button><button data-v="all" aria-pressed="true">Top two + other labs</button></div>
-  <div class="lab" style="margin-top:8px">Other labs <output id="o_nlabs"></output></div><input type="range" id="nlabs" min="0" max="6" value="3" aria-label="Number of other labs"></div>
- <div><div class="lab">Resale price (% of fair value) <output id="o_rp"></output></div><input type="range" id="rp" min="20" max="90" value="50" aria-label="Resale price as a share of fair value"><p class="note" style="margin:4px 0 0">Data is older by then. Expected revenue assumes 60% of resale buyers sign; the seller keeps their payout share.</p></div>
- <div><div class="lab">S&amp;M overhead (% of revenue) <output id="o_sm"></output></div><input type="range" id="sm" min="20" max="30" value="25" aria-label="Sales and marketing overhead"><p class="note" style="margin:4px 0 0">Sales, marketing and account management, charged on all revenue.</p></div>
- <div><div class="lab">Extra payout to supplier <output id="o_up"></output></div><input type="range" id="up" min="0" max="60" value="0" aria-label="Extra payout to supplier"><p class="note" style="margin:4px 0 0">Pay above the standard scarcity-based share to win the supply. Raises cost.</p></div>
-</div>
-</div></section>
+ <div class="f"><div class="lab">S&amp;M overhead <output id="o_sm"></output></div><input type="range" id="sm" min="20" max="30" value="25" aria-label="Sales and marketing overhead"></div>
 
-<section class="band" style="padding-top:0"><div class="wrap two">
-<div><h2>Past deals: won and lost</h2>
- <div class="seg" id="hf" style="margin-bottom:6px"><button data-v="ind" aria-pressed="true">Same industry</button><button data-v="buyer" aria-pressed="false">Same buyer type</button><button data-v="size" aria-pressed="true">Similar size (±50%)</button></div>
- <div class="fig"><svg id="hchart" role="img" aria-label="Past deals by package size and price"></svg></div>
- <div class="key"><span><i style="background:var(--ok)"></i>Won</span><span><i style="background:var(--bad)"></i>Lost</span><span><i style="background:var(--rule)"></i>Not similar</span><span><i style="background:var(--teal)"></i>Today's offer</span></div>
- <p class="note">Package size in millions of records (log scale) vs. upfront price. Sample history; paste your own in the analyst model below.</p>
+ <h3>After lock-in</h3>
+ <div class="f"><div class="lab">Also sell to</div><div class="seg" id="resale"><button data-v="none">No one</button><button data-v="other">Other labs</button><button data-v="all" aria-pressed="true">Top two + others</button></div></div>
+ <div class="f"><div class="lab">Other labs <output id="o_nlabs"></output></div><input type="range" id="nlabs" min="0" max="6" value="3" aria-label="Number of other labs"></div>
+ <div class="f"><div class="lab">Resale price, % of fair value <output id="o_rp"></output></div><input type="range" id="rp" min="20" max="90" value="50" aria-label="Resale price as a share of fair value"><p class="hint">Assumes 60% of resale buyers sign.</p></div>
+</aside>
 </div>
-<div><h2>Price vs expected profit</h2>
- <div class="fig"><svg id="chart" role="img" aria-label="Expected profit by offer price"></svg></div>
- <p class="note">Expected profit = buyer win odds × seller win odds × (price − cost). Solid: our offer. Dashed: walk-away. Grey ticks: rival bids, adjusted for our quality edge.</p>
-</div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
-<h2>Bidding strategies compared</h2>
-<div class="scroll"><table id="strat"><thead><tr><th>Strategy</th><th>Upfront price</th><th>Margin</th><th>Buyer odds</th><th>Deal odds (both sides)</th><th>Expected profit</th><th>Prepaid TCV</th><th>Pay-as-you-go TCV</th></tr></thead><tbody></tbody></table></div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
-<details class="an"><summary>Analyst model and assumptions</summary>
-<p class="sub" style="margin:0 0 12px">Value is priced by process area and the systems it runs on. It rises with uniqueness, history, volume and links across systems (a Slack thread tied to a ticket tied to the code change). Outcome-verified threads earn the top multiple. Agent run logs are new each month and feed the refresh stream.</p>
-<div class="scroll"><table id="mix"><thead><tr><th>Process area</th><th>Systems in scope</th><th>Records (M)</th><th>History (yrs)</th><th>Cross-system linked %</th><th>Outcome-verified %</th><th>Base $/rec</th><th>Clean + PII $/rec</th><th>Value share</th></tr></thead><tbody></tbody></table></div>
-<div class="grid" style="margin-top:22px">
-<fieldset><legend>Scarcity &amp; quality</legend>
-<label class="r">Handoffs per linked thread <output id="o_depth"></output><input type="range" id="depth" min="1" max="30" value="6"></label>
-<div class="figs" id="derived"></div>
-<label class="r">Duplicates removed <output id="o_dup"></output><input type="range" id="dup" min="0" max="50" value="14"></label>
-<label class="r">Dropped for missing data <output id="o_miss"></output><input type="range" id="miss" min="0" max="40" value="8"></label>
-</fieldset>
-<fieldset><legend>Contract mechanics</legend>
-<label class="r">Monthly refresh (% of base volume) <output id="o_ref"></output><input type="range" id="ref" min="0" max="15" value="4"></label>
-<label class="r">Prepay discount on refreshes <output id="o_disc"></output><input type="range" id="disc" min="0" max="40" value="15"></label>
-<label class="r">Refresh value decline per month <output id="o_dec"></output><input type="range" id="dec" min="0" max="6" step="0.5" value="2.5"></label>
-<label class="r">Discount rate for today's value (annual) <output id="o_dr"></output><input type="range" id="dr" min="0" max="25" value="12"></label>
-<label class="r">Refresh churn per month (pay-as-you-go) <output id="o_churn"></output><input type="range" id="churn" min="0" max="20" value="6"></label>
-<label class="r">Walk-away (minimum) margin <output id="o_mm"></output><input type="range" id="mm" min="0" max="60" value="25"></label>
-</fieldset>
-<fieldset><legend>Bidding</legend>
-<label class="r">Our quality edge vs rivals <output id="o_q"></output><input type="range" id="q" min="70" max="160" value="115"></label>
-<label class="r">Buyer price sensitivity <output id="o_k"></output><input type="range" id="k" min="2" max="15" value="6"></label>
-<label class="r">Rival price quoted to the buyer ($M, 0 = none)<input type="number" id="bid1" value="4.2" min="0" step="0.1" style="grid-column:1/-1"></label>
-<label class="r">Supplier selling direct to the buyer ($M, 0 = none)<input type="number" id="bid2" value="0" min="0" step="0.1" style="grid-column:1/-1"></label>
-</fieldset>
-</div>
-<h2 style="margin-top:26px">Your deal history</h2>
-<p class="note">One deal per line: industry, buyer, records (M), upfront price ($M), won (1) or lost (0). Industry is one of consumer, tech, finance, health, legal, industrial; buyer is top2, other or ent.</p>
-<textarea id="csv" rows="5" spellcheck="false" placeholder="tech,top2,40,3.8,1"></textarea>
-<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="load">Replace history with these deals</button><button class="btn" id="reset">Restore sample history</button><span class="note" id="csvmsg" style="align-self:center"></span></div>
-</details>
-<p class="note">All figures are illustrative sample values. Replace volumes, prices, costs and deal history with your own before quoting.</p>
-</div></section>
 
 <script>
 {
@@ -315,7 +340,7 @@ function recs(offer,H){
  // compare options on today's value of their contract profit
  const better=opts[0][6]*opts[0][3]>=opts[1][6]*opts[1][3]?0:1;
  const who={top2:'a top-two lab',other:'another frontier lab',ent:'an enterprise buyer'}[st.buyer];
- $('headline').textContent=`Lead with ${opts[better][0]} for ${who}: ${fmt(opts[better][1])} up front, walk away below ${fmt(M.floor)}`;
+ $('headline').textContent=`Lead with ${opts[better][0]} for ${who}: pay the seller ${fmt(M.supplier)}, charge ${fmt(opts[better][1])}`;
  const why=P=>{
   const s=[];
   // seller side vs the rival bid to the supplier
@@ -326,13 +351,26 @@ function recs(offer,H){
   // history
   if(H.sim.length>=3){const d=H.mw?P/H.mw-1:0;s.push(`${H.won.length} of ${H.sim.length} similar past deals won at a median ${fmt(H.mw)}${H.lost.length?`, lost at a median ${fmt(H.ml)}`:''}, so this price is ${pct(Math.abs(d))} ${d>=0?'above':'below'} the won median`)}
   else s.push(`only ${H.sim.length} similar past deal${H.sim.length===1?'':'s'}, too few to benchmark`);
-  return s.join('; ')+'.';
+  return s;
  };
- $('recs').innerHTML=opts.map(([n,P,s,tm,k],i)=>`<div class="opt"><b>${n}${i===better?' · preferred':''}</b><p>Pay the seller <strong>${fmt(M.supplier)}</strong> and offer the buyer <strong>${fmt(P)}</strong> for <strong>${pct(M.margin(P))}</strong> gross margin (<strong>${pct(trueNet(P))}</strong> net after ${pct(M.sm)} S&amp;M and tax) with ${s}${M.resaleBuyers.length?`, then resell to ${resaleWho()} after the ${M.term}-month lock-in (about ${fmt(M.resaleRev)} expected)`:''}. Walk away below <strong>${fmt(M.floor)}</strong> (${pct(M.margin(M.floor))} margin).</p><span class="risk"><strong>Why:</strong> ${why(P)}</span><span class="risk">Key risks: ${risks(P,k,H)}.</span></div>`).join('');
+ const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+ const struct=k=>k==='pre'?`Prepaid ${M.term}-month lock-in, ${pct(M.refR)} monthly refreshes included`:`One-time access, pay-as-you-go monthly refreshes for ${M.term} months`;
+ $('recs').innerHTML=opts.map(([n,P,s,tm,k,tcv,npv],i)=>{const net=trueNet(P);return `<article class="card${i===better?' pref':''}">
+  <header><b>${n}</b>${i===better?'<span class="badge">Recommended</span>':''}</header>
+  <p class="struct">${struct(k)}${M.resaleBuyers.length?`; then resell to ${resaleWho()}`:''}</p>
+  <div class="nums">
+   <div><span>Pay the seller</span><b>${fmt(M.supplier)}</b><small>seller odds ${pct(M.sw)}</small></div>
+   <div><span>Charge the buyer</span><b>${fmt(P)}</b><small>buyer odds ${pct(M.win(P))}</small></div>
+   <div><span>We keep (net)</span><b class="${net<0?'neg':'pos'}">${pct(net)}</b><small>${pct(M.margin(P))} gross</small></div>
+  </div>
+  <div class="walk">Contract value <strong>${fmt(npv)}</strong> today's $ · walk away below <strong>${fmt(M.floor)}</strong></div>
+  <ul class="why">${why(P).map(x=>`<li>${cap(x)}</li>`).join('')}</ul>
+  <div class="chips">${risks(P,k,H).split('; ').map(r=>`<span class="chip">${cap(r)}</span>`).join('')}</div>
+ </article>`}).join('');
  $('histline').textContent='';
  const o=opts[better];
  glance(o);
- $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Net margin (after S&M, tax)',pct(trueNet(o[1]))],["Contract value, today's $",fmt(o[6])],["Lifetime value incl. resale, today's $",fmt(M.lifeNPV)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ $('kpis').innerHTML=[['Walk-away price',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Both sign',pct(M.win(o[1])*M.sw)],["Contract value, today's $",fmt(o[6])],["Lifetime incl. resale, today's $",fmt(M.lifeNPV)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 const TAX=0.25;
 const trueNet=P=>{const op=P-M.cost(P)-P*M.sm;return (op>0?op*(1-TAX):op)/P};
@@ -450,6 +488,11 @@ function drawHist(offer){
  hsvg.innerHTML=g+dots+me;
 }
 const ro=new ResizeObserver(()=>{draw();drawHist(M.offer)});ro.observe(svg);ro.observe(hsvg);const rw=new ResizeObserver(drawWF);rw.observe(wsvg);const rr=new ResizeObserver(drawRC);rr.observe(rsvg);
+// tabs: hidden panels have no size, so each chart redraws through its observer when shown
+const tabBtns=[...document.querySelectorAll('.tabs button')];
+const showTab=t=>{for(const b of tabBtns)b.setAttribute('aria-selected',b.dataset.t===t);for(const p of document.querySelectorAll('section[data-p]'))p.hidden=p.dataset.p!==t;try{localStorage.setItem('ddd-tab',t)}catch(e){}};
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+try{const t=localStorage.getItem('ddd-tab');if(t&&tabBtns.some(b=>b.dataset.t===t))showTab(t)}catch(e){}
 calc();
 }
 </script>
