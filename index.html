@@ -29,6 +29,13 @@ h1{font-size:clamp(28px,3.6vw,42px)}h2{font-size:23px;margin-bottom:12px}
 .hist{margin:10px 0 0;font-size:15px}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:16px;border-top:2px solid var(--ink)}
 .kpis div{padding:10px 12px 4px 0}.kpis span{display:block;color:var(--mute);font-size:13px}.kpis b{font-family:"Libre Caslon Text",serif;font-size:clamp(22px,2.6vw,30px);font-weight:400}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-bottom:18px}
+.glance>div{padding:12px 20px 12px 0}.glance>div+div{border-left:1px solid var(--rule);padding-left:20px}
+.glance h3{margin:0 0 4px;font:600 14px Inter,sans-serif;color:var(--mute)}
+.glance .big{font-family:"Libre Caslon Text",serif;font-size:clamp(28px,3.4vw,40px);line-height:1.1}
+.glance p{margin:4px 0 0;font-size:14px}.glance .pos{color:var(--ok)}.glance .neg{color:var(--bad)}
+.wf{min-height:360px}
+@media(max-width:700px){.glance{grid-template-columns:1fr}.glance>div+div{border-left:0;border-top:1px solid var(--rule);padding-left:0}}
 .ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 32px}
 .ctl>div{border-top:1px solid var(--rule);padding-top:10px}
 .lab{font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}.lab output{font-weight:600;color:var(--teal)}
@@ -68,6 +75,13 @@ details.an>summary::before{content:"+ ";color:var(--teal)}details.an[open]>summa
 </div></section>
 
 <section class="band"><div class="wrap">
+<h2>Deal at a glance</h2>
+<div class="glance" id="glance"></div>
+<div class="fig wf"><svg id="wf" role="img" aria-label="Revenue waterfall from buyer price to net margin"></svg></div>
+<p class="note">Waterfall for the preferred option's upfront price. Processing cost is split across pipeline steps; tax at 25% applies to gross margin when positive.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
 <h2>Deal inputs</h2>
 <div class="ctl">
  <div><div class="lab">Buyer</div><div class="seg" id="buyer"><button data-v="top2" aria-pressed="true">Top two (OpenAI, Anthropic)</button><button data-v="other">Other labs</button><button data-v="ent">Enterprise</button></div></div>
@@ -231,7 +245,7 @@ function calc(){
  const tcvPay=P=>{let s=P,alive=1;for(let m=1;m<=term;m++){alive*=1-churn;s+=alive*refreshVal(P)*1.1}return s};
  const refCost=Math.min(.9,share+proc/Math.max(value,1)*0.6);
  const tcvMargin=(P,t)=>(P-cost(P)+(t-P)*(1-refCost))/t;
- M={wtp,floor,target,best,cost,margin,win,ev,sw,supplier,salt,rivals,anchor,lo,hi,share,scar,q,tcvPre,tcvPay,tcvMargin,term,disc,refR,churn,nrec,indK};
+ M={wtp,floor,target,best,cost,margin,win,ev,sw,supplier,salt,proc,fixed,fair:wtp/(buyerM*exclM),rivals,anchor,lo,hi,share,scar,q,tcvPre,tcvPay,tcvMargin,term,disc,refR,churn,nrec,indK};
  [['tm','%'],['term',' mo'],['up','%'],['depth',''],['dup','%'],['miss','%'],['ref','%'],['disc','%'],['churn','%'],['mm','%'],['q','%'],['k','']].forEach(([id,u])=>$('o_'+id).textContent=v(id)+u);
  const offer=Math.max(target,best,floor); // open at the best-profit price, never below the target margin
  M.offer=offer;
@@ -280,7 +294,44 @@ function recs(offer,H){
  $('recs').innerHTML=opts.map(([n,P,s,tm,k],i)=>`<div class="opt"><b>${n}${i===better?' · preferred':''}</b><p>Offer at <strong>${fmt(P)}</strong> for <strong>${pct(M.margin(P))}</strong> margin with ${s}, and a walk-away price of <strong>${fmt(M.floor)}</strong> for <strong>${pct(M.margin(M.floor))}</strong>.</p><span class="risk">Key risks: ${risks(P,k,H)}.</span></div>`).join('');
  $('histline').textContent=histText(opts[better][1],H);
  const o=opts[better];
+ glance(o);
  $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Deal closes (both)',pct(M.win(o[1])*M.sw)],['Contract value',fmt(o[5])]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+}
+const TAX=0.25;
+// processing pipeline split (share of variable processing cost)
+const STEPS=[['Extraction & ingestion',0.25],['De-duplication',0.15],['Missing-data cleaning',0.20],['PII removal & anonymization',0.40]];
+let WF=null;
+function glance(o){
+ const rev=o[1],seller=M.supplier,steps=STEPS.map(([n,w])=>[n,M.proc*w]);
+ const gross=rev-seller-M.proc-M.fixed,tax=gross>0?gross*TAX:0,net=gross-tax;
+ WF={rev,seller,steps,fixed:M.fixed,gross,tax,net};
+ const cls=x=>x>=0?'pos':'neg';
+ $('glance').innerHTML=`
+ <div><h3>To win the seller</h3><div class="big">${fmt(seller)}</div><p>payout to the data owner, ${pct(seller/M.fair)} of the data's fair value</p><p>vs their best other offer ${M.salt?fmt(M.salt):'none'} · <strong>seller odds ${pct(M.sw)}</strong></p></div>
+ <div><h3>To win the buyer</h3><div class="big">${fmt(rev)}</div><p>${o[0]} upfront price${M.rivals.length?`, vs rival ${fmt(Math.min(...M.rivals))}`:''}</p><p>contract value ${fmt(o[5])} · <strong>buyer odds ${pct(M.win(rev))}</strong></p></div>
+ <div><h3>What we make</h3><div class="big ${cls(net)}">${fmt(net)} <span style="font-size:.5em">net</span></div><p>Gross margin <strong class="${cls(gross)}">${fmt(gross)} (${pct(gross/rev)})</strong></p><p>Net margin after 25% tax <strong class="${cls(net)}">${fmt(net)} (${pct(net/rev)})</strong></p></div>`;
+ drawWF();
+}
+const wsvg=$('wf');
+function drawWF(){
+ if(!WF)return;const W=wsvg.clientWidth,H=wsvg.clientHeight,narrow=W<620,pl=narrow?6:56,pr=8,pt=34,pb=narrow?64:48;
+ const bars=[['Buyer price',WF.rev,'tot'],['Seller payout',-WF.seller,'neg'],...WF.steps.map(([n,v])=>[n,-v,'neg']),['Legal, integration & QA',-WF.fixed,'neg'],['Gross margin',WF.gross,'tot'],['Tax (25%)',-WF.tax,'neg'],['Net margin',WF.net,'tot']];
+ const short={'Buyer price':'Price','Seller payout':'Seller','Extraction & ingestion':'Extract','De-duplication':'Dedup','Missing-data cleaning':'Clean','PII removal & anonymization':'PII','Legal, integration & QA':'Legal/QA','Gross margin':'Gross','Tax (25%)':'Tax','Net margin':'Net'};
+ const lo=Math.min(0,WF.net,WF.gross),hi=WF.rev,Y=v=>pt+(hi-v)/(hi-lo||1)*(H-pt-pb);
+ const n=bars.length,slot=(W-pl-pr)/n,bw=slot*0.62;
+ let g='',run=0;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/>`+(narrow?'':`<text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(v)}</text>`)}
+ bars.forEach(([l,v,t],i)=>{let a,b;if(t==='tot'){a=0;b=v;run=v}else{a=run;b=run+v;run=b}
+  const x=pl+i*slot+(slot-bw)/2,y=Y(Math.max(a,b)),h=Math.max(1,Math.abs(Y(a)-Y(b)));
+  const col=t==='tot'?(v<0?'var(--bad)':l==='Buyer price'?'var(--ink)':'var(--teal)'):'var(--warn)';
+  g+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${col}" opacity="${t==='tot'?1:.75}"><title>${l}: ${fmt(v)} (${pct(v/WF.rev)} of price)</title></rect>`;
+  if(i<n-1){const ny=Y(run);g+=`<line x1="${x+bw}" x2="${x+slot}" y1="${ny}" y2="${ny}" stroke="var(--mute)" stroke-dasharray="2 2"/>`}
+  const cx=x+bw/2,lab=narrow?fmt(Math.abs(v)).replace('.00',''):`${v<0?'−':''}${fmt(Math.abs(v))}`;
+  g+=`<text x="${cx}" y="${y-(narrow?6:18)}" text-anchor="middle" font-size="${narrow?10:12}" font-weight="600" fill="var(--ink)">${lab}</text>`;
+  if(!narrow)g+=`<text x="${cx}" y="${y-5}" text-anchor="middle" font-size="11" fill="var(--mute)">${pct(Math.abs(v)/WF.rev)}</text>`;
+  const words=(narrow?short[l]:l).split(' ');const lines=narrow?[words.join(' ')]:words.reduce((acc,w)=>{const last=acc[acc.length-1];if(last&&(last+' '+w).length<=12)acc[acc.length-1]=last+' '+w;else acc.push(w);return acc},[]);
+  g+=lines.map((s,k)=>`<text x="${cx}" y="${H-pb+16+k*13}" text-anchor="middle" font-size="${narrow?10:11}" fill="var(--mute)"${narrow?` transform="rotate(-35 ${cx} ${H-pb+16})"`:''}>${esc(s)}</text>`).join('')});
+ wsvg.innerHTML=g;
 }
 function strat(offer){
  const rows=[['Premium anchor',M.wtp*1.1],['Our offer',offer],['Target margin',M.target],['Best expected profit',M.best],
@@ -322,7 +373,7 @@ function drawHist(offer){
   `<text x="${ox+dx}" y="${oy+4}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--teal)">Offer</text><text x="${ox+dx}" y="${fy+4}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--warn)">Walk-away</text>`;
  hsvg.innerHTML=g+dots+me;
 }
-const ro=new ResizeObserver(()=>{draw();drawHist(M.offer)});ro.observe(svg);ro.observe(hsvg);
+const ro=new ResizeObserver(()=>{draw();drawHist(M.offer)});ro.observe(svg);ro.observe(hsvg);const rw=new ResizeObserver(drawWF);rw.observe(wsvg);
 calc();
 }
 </script>
