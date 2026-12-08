@@ -357,7 +357,7 @@ function recs(offer,H){
  const struct=k=>k==='pre'?`Prepaid ${M.term}-month lock-in, ${pct(M.refR)} monthly refreshes included`:`One-time access, pay-as-you-go monthly refreshes for ${M.term} months`;
  $('recs').innerHTML=opts.map(([n,P,s,tm,k,tcv,npv],i)=>{const net=trueNet(P);return `<article class="card${i===better?' pref':''}">
   <header><b>${n}</b>${i===better?'<span class="badge">Recommended</span>':''}</header>
-  <p class="struct">${struct(k)}${M.resaleBuyers.length?`; then resell to ${resaleWho()}`:''}</p>
+  <p class="struct">${struct(k)}${M.resaleBuyers.length?`; then resell to ${resaleWho()} (about ${fmt(M.resaleRev)} expected)`:''}</p>
   <div class="nums">
    <div><span>Pay the seller</span><b>${fmt(M.supplier)}</b><small>seller odds ${pct(M.sw)}</small></div>
    <div><span>Charge the buyer</span><b>${fmt(P)}</b><small>buyer odds ${pct(M.win(P))}</small></div>
