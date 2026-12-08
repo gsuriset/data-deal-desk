@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data Deal Desk</title>
+<meta name="claude:search" content="An executive pricing tool for a data marketplace that licenses cleaned, anonymized enterprise data (engineering, sales, recruiting, support, finance, agent logs) to frontier AI labs and enterprises. Executives pick the buyer, industry, process areas and rival bid, and get a one-line offer and walk-away recommendation, checked against a chart of past deals won and lost. A detailed analyst model sits underneath. Styled like a central bank bulletin.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a bank bulletin desk note — calm, exact, money first.
+   IDEA: a one-page deal memo an executive signs off, with the analyst workings folded underneath.
+   PICTURE: past deals won and lost plotted by size and price, with today's offer dropped onto them.
+   COLOUR and TYPE: white, ink, deep teal; Libre Caslon titles, Inter body.
+   LAYOUT: recommendation, six controls, two charts, strategies, then the analyst model in a fold. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5b6168,#93a2a4);
+--rule:light-dark(#d9dddf,#25333a);--teal:light-dark(#0b5d63,#5cc3c9);--tint:light-dark(#eef5f5,#13232a);
+--warn:light-dark(#a1460c,#f0a36b);--bad:light-dark(#a3202c,#ff8a92);--ok:light-dark(#1f6b3a,#7fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(22px,3vw,44px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,3.6vw,42px)}h2{font-size:23px;margin-bottom:12px}
+.sub{color:var(--mute);max-width:72ch;margin:8px 0 0}
+.rec{background:var(--tint);border-bottom:1px solid var(--rule)}
+.opt{display:grid;grid-template-columns:120px 1fr;gap:4px 18px;padding:12px 0;border-top:1px solid var(--rule)}
+.opt:first-child{border-top:0}.opt b{font-family:"Libre Caslon Text",serif;font-weight:700;color:var(--teal)}
+.opt p{margin:0;font-size:17px}.opt .risk{grid-column:2;color:var(--mute);font-size:14px}
+.hist{margin:10px 0 0;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:16px;border-top:2px solid var(--ink)}
+.kpis div{padding:10px 12px 4px 0}.kpis span{display:block;color:var(--mute);font-size:13px}.kpis b{font-family:"Libre Caslon Text",serif;font-size:clamp(22px,2.6vw,30px);font-weight:400}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 32px}
+.ctl>div{border-top:1px solid var(--rule);padding-top:10px}
+.lab{font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}.lab output{font-weight:600;color:var(--teal)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+.fig{position:relative;min-height:320px;border-bottom:1px solid var(--ink)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.figs div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.figs span{color:var(--mute)}.figs b{font-weight:600;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}
+fieldset{border:0;border-top:2px solid var(--ink);padding:10px 0 0;margin:0}
+legend{font-family:"Libre Caslon Text",serif;font-size:19px;padding-right:10px}
+label.r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;margin:10px 0;align-items:center}
+label.r output{font-weight:600}label.r input[type=range],label.r select{grid-column:1/-1}
+input[type=range]{width:100%;accent-color:var(--teal);height:28px}
+select,input[type=number],textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;min-height:44px;width:100%}
+.money{display:flex;align-items:center;gap:6px}.money input{font-size:20px;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button,.btn{font:inherit;font-size:14px;padding:9px 12px;min-height:44px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right}
+th{font-weight:600;color:var(--mute);border-bottom:1px solid var(--ink)}th:first-child,td:first-child{text-align:left}
+td input[type=number]{width:84px;text-align:right;min-height:36px;padding:4px 6px}
+tr.best td{background:var(--tint);font-weight:600}
+.note{font-size:13px;color:var(--mute)}.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.scroll{overflow-x:auto}
+details.an{border-top:2px solid var(--ink)}details.an>summary{cursor:pointer;font-family:"Libre Caslon Text",serif;font-size:23px;padding:14px 0;list-style:none}
+details.an>summary::before{content:"+ ";color:var(--teal)}details.an[open]>summary::before{content:"– "}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin:8px 0}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+@media(max-width:900px){.ctl,.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:600px){.ctl,.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.opt{grid-template-columns:1fr}.opt .risk{grid-column:1}table{font-size:13px}}
+</style></head><body>
+
+<section class="band rec"><div class="wrap">
+<h1 id="headline">Data Deal Desk</h1>
+<div id="recs" style="margin-top:14px"></div>
+<p class="hist" id="histline"></p>
+<div class="kpis" id="kpis"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Deal inputs</h2>
+<div class="ctl">
+ <div><div class="lab">Buyer</div><div class="seg" id="buyer"><button data-v="top2" aria-pressed="true">Top two (OpenAI, Anthropic)</button><button data-v="other">Other labs</button><button data-v="ent">Enterprise</button></div></div>
+ <div><div class="lab">Rival bid on the table</div><div class="money">$<input type="number" id="bid0" value="4.2" min="0" step="0.1" aria-label="Rival bid in millions of dollars">M</div><p class="note" style="margin:4px 0 0">Enter 0 if no competing offer.</p></div>
+ <div><div class="lab">Industry</div><select id="ind"></select></div>
+ <div><div class="lab">Process areas in scope</div><div class="seg" id="areas"></div></div>
+ <div><div class="lab">Target margin <output id="o_tm"></output></div><input type="range" id="tm" min="10" max="85" value="55" aria-label="Target margin"></div>
+ <div><div class="lab">Lock-in term <output id="o_term"></output></div><input type="range" id="term" min="3" max="36" value="12" aria-label="Lock-in term in months">
+  <div class="seg" id="excl" style="margin-top:6px"><button data-v="0" aria-pressed="true">Non-exclusive</button><button data-v="1">Exclusive</button></div></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+<div><h2>Past deals: won and lost</h2>
+ <div class="seg" id="hf" style="margin-bottom:6px"><button data-v="ind" aria-pressed="true">Same industry</button><button data-v="buyer" aria-pressed="false">Same buyer type</button><button data-v="size" aria-pressed="true">Similar size (±50%)</button></div>
+ <div class="fig"><svg id="hchart" role="img" aria-label="Past deals by package size and price"></svg></div>
+ <div class="key"><span><i style="background:var(--ok)"></i>Won</span><span><i style="background:var(--bad)"></i>Lost</span><span><i style="background:var(--rule)"></i>Not similar</span><span><i style="background:var(--teal)"></i>Today's offer</span></div>
+ <p class="note">Package size in millions of records (log scale) vs. upfront price. Sample history; paste your own in the analyst model below.</p>
+</div>
+<div><h2>Price vs expected profit</h2>
+ <div class="fig"><svg id="chart" role="img" aria-label="Expected profit by offer price"></svg></div>
+ <p class="note">Expected profit = win odds × (price − cost). Solid: our offer. Dashed: walk-away. Grey ticks: rival bids, adjusted for our quality edge.</p>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Bidding strategies compared</h2>
+<div class="scroll"><table id="strat"><thead><tr><th>Strategy</th><th>Upfront price</th><th>Margin</th><th>Win odds</th><th>Expected profit</th><th>Prepaid TCV</th><th>Pay-as-you-go TCV</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<details class="an"><summary>Analyst model and assumptions</summary>
+<p class="sub" style="margin:0 0 12px">Value is priced by process area and the systems it runs on. It rises with uniqueness, history, volume and links across systems (a Slack thread tied to a ticket tied to the code change). Outcome-verified threads earn the top multiple. Agent run logs are new each month and feed the refresh stream.</p>
+<div class="scroll"><table id="mix"><thead><tr><th>Process area</th><th>Systems in scope</th><th>Records (M)</th><th>History (yrs)</th><th>Cross-system linked %</th><th>Outcome-verified %</th><th>Base $/rec</th><th>Clean + PII $/rec</th><th>Value share</th></tr></thead><tbody></tbody></table></div>
+<div class="grid" style="margin-top:22px">
+<fieldset><legend>Scarcity &amp; quality</legend>
+<label class="r">Handoffs per linked thread <output id="o_depth"></output><input type="range" id="depth" min="1" max="30" value="6"></label>
+<div class="figs" id="derived"></div>
+<label class="r">Duplicates removed <output id="o_dup"></output><input type="range" id="dup" min="0" max="50" value="14"></label>
+<label class="r">Dropped for missing data <output id="o_miss"></output><input type="range" id="miss" min="0" max="40" value="8"></label>
+</fieldset>
+<fieldset><legend>Contract mechanics</legend>
+<label class="r">Monthly refresh (% of base volume) <output id="o_ref"></output><input type="range" id="ref" min="0" max="15" value="4"></label>
+<label class="r">Prepay discount on refreshes <output id="o_disc"></output><input type="range" id="disc" min="0" max="40" value="15"></label>
+<label class="r">Refresh churn per month (pay-as-you-go) <output id="o_churn"></output><input type="range" id="churn" min="0" max="20" value="6"></label>
+<label class="r">Walk-away (minimum) margin <output id="o_mm"></output><input type="range" id="mm" min="0" max="60" value="25"></label>
+</fieldset>
+<fieldset><legend>Bidding</legend>
+<label class="r">Our quality edge vs rivals <output id="o_q"></output><input type="range" id="q" min="70" max="160" value="115"></label>
+<label class="r">Buyer price sensitivity <output id="o_k"></output><input type="range" id="k" min="2" max="15" value="6"></label>
+<label class="r">Second rival bid ($M, 0 = none)<input type="number" id="bid1" value="5.6" min="0" step="0.1" style="grid-column:1/-1"></label>
+<label class="r">Supplier direct-deal bid ($M)<input type="number" id="bid2" value="0" min="0" step="0.1" style="grid-column:1/-1"></label>
+</fieldset>
+</div>
+<h2 style="margin-top:26px">Your deal history</h2>
+<p class="note">One deal per line: industry, buyer, records (M), upfront price ($M), won (1) or lost (0). Industry is one of consumer, tech, finance, health, legal, industrial; buyer is top2, other or ent.</p>
+<textarea id="csv" rows="5" spellcheck="false" placeholder="tech,top2,40,3.8,1"></textarea>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="load">Replace history with these deals</button><button class="btn" id="reset">Restore sample history</button><span class="note" id="csvmsg" style="align-self:center"></span></div>
+</details>
+<p class="note">All figures are illustrative sample values. Replace volumes, prices, costs and deal history with your own before quoting.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IND={consumer:['Consumer / web',1.0,0.2,1],tech:['Technology / SaaS',1.2,0.4,1.0],finance:['Finance / insurance',1.3,0.45,1.1],health:['Healthcare / clinical',1.6,0.7,1.5],legal:['Legal / compliance',1.5,0.65,1.2],industrial:['Industrial / engineering ops',1.8,0.85,1.1]};
+$('ind').innerHTML=Object.entries(IND).map(([k,v])=>`<option value="${k}"${k==='tech'?' selected':''}>${v[0]}</option>`).join('');
+const types=[
+ {n:'Engineering',s:['GitHub','Jira','Slack','Postgres','PagerDuty','Confluence'],r:8,y:7,l:35,o:15,b:0.06,c:0.008},
+ {n:'Sales / RevOps',s:['Salesforce','Gmail','Notion','Gong','Slack'],r:12,y:5,l:25,o:20,b:0.04,c:0.006},
+ {n:'Recruiting / People',s:['Ashby','Rippling','Slack','Gmail'],r:3,y:4,l:20,o:25,b:0.035,c:0.014},
+ {n:'Customer support',s:['Zendesk','Intercom','Jira','Slack'],r:20,y:6,l:15,o:30,b:0.02,c:0.004},
+ {n:'Finance & ops',s:['NetSuite','Google Sheets','Coupa','Gmail'],r:4,y:8,l:10,o:10,b:0.05,c:0.01},
+ {n:'Agent run logs',s:['Agent tool-call traces'],r:0.5,y:0,l:90,o:60,b:0.5,c:0.05}];
+const on=types.map(()=>true);
+const SAMPLE=`tech,top2,45,4.1,1
+tech,top2,60,5.9,0
+tech,other,30,2.2,1
+tech,other,52,3.9,0
+tech,ent,18,0.9,1
+tech,top2,25,2.6,1
+tech,other,70,4.4,1
+tech,top2,38,4.8,0
+finance,top2,20,3.1,1
+finance,other,35,3.3,0
+finance,ent,12,1.1,1
+health,top2,15,4.2,1
+health,top2,22,6.8,0
+health,other,10,2.4,1
+health,ent,8,1.6,0
+legal,top2,9,2.7,1
+legal,other,14,2.5,0
+industrial,top2,6,3.0,1
+industrial,other,11,3.6,0
+consumer,top2,200,3.0,1
+consumer,other,350,2.8,0
+consumer,ent,120,0.8,1
+tech,top2,90,7.2,0
+tech,other,15,1.1,1
+tech,top2,48,3.4,1
+tech,ent,40,2.1,0`;
+let deals=[];
+function parse(txt){const out=[];for(const line of txt.split(/\n/)){const p=line.split(',').map(x=>x.trim());if(p.length<5)continue;
+ const d={ind:p[0].toLowerCase(),buyer:p[1].toLowerCase(),rec:+p[2],price:+p[3],won:p[4]==='1'};
+ if(IND[d.ind]&&['top2','other','ent'].includes(d.buyer)&&d.rec>0&&d.price>0)out.push(d)}return out}
+deals=parse(SAMPLE);
+
+const ni=(id,v,max)=>`<input type="number" id="${id}" value="${v}" min="0" ${max?'max="'+max+'"':''} step="any" aria-label="${id}">`;
+$('mix').tBodies[0].innerHTML=types.map((t,i)=>`<tr><td>${t.n}</td><td style="text-align:left;font-size:13px;color:var(--mute);min-width:150px">${t.s.join(', ')}</td><td>${ni('r'+i,t.r)}</td><td>${ni('y'+i,t.y)}</td><td>${ni('l'+i,t.l,100)}</td><td>${ni('o'+i,t.o,100)}</td><td>${ni('b'+i,t.b)}</td><td>${ni('c'+i,t.c)}</td><td id="s${i}"></td></tr>`).join('');
+$('areas').innerHTML=types.map((t,i)=>`<button data-i="${i}" aria-pressed="true">${t.n}</button>`).join('');
+$('areas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;on[i]=!on[i];if(!on.some(Boolean))on[i]=true;b.setAttribute('aria-pressed',on[i]);calc()});
+const st={buyer:'top2',excl:0},hf={ind:true,buyer:false,size:true};
+for(const g of ['buyer','excl'])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[g]=g==='excl'?+b.dataset.v:b.dataset.v;for(const x of $(g).children)x.setAttribute('aria-pressed',x===b);calc()});
+$('hf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hf[b.dataset.v]=!hf[b.dataset.v];b.setAttribute('aria-pressed',hf[b.dataset.v]);calc()});
+$('load').addEventListener('click',()=>{const d=parse($('csv').value);if(!d.length){$('csvmsg').textContent='No valid lines found. Check the five comma-separated fields.';return}deals=d;$('csvmsg').textContent=`Loaded ${d.length} deals.`;calc()});
+$('reset').addEventListener('click',()=>{deals=parse(SAMPLE);$('csvmsg').textContent='Sample history restored.';calc()});
+document.addEventListener('input',e=>{if(e.target.id!=='csv')calc()});
+
+const fmt=v=>Math.abs(v)>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v/1e3)+'K';
+const pct=v=>Math.round(v*100)+'%';
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+let M;
+function calc(){
+ const v=id=>+$(id).value||0;
+ const depth=v('depth'),dup=v('dup')/100,miss=v('miss')/100,indK=$('ind').value;
+ const [,indMult,indScar,piiMult]=IND[indK];
+ const yieldR=(1-dup)*(1-miss),depthM=1+Math.log2(1+depth/3)*0.3;
+ let value=0,proc=0,nrec=0,wy=0,wl=0,areas=0;const parts=[],sys=new Set();
+ types.forEach((t,i)=>{const r=on[i]?v('r'+i)*1e6:0,b=v('b'+i),c=v('c'+i);
+  const yrs=v('y'+i),link=Math.min(v('l'+i),100)/100,out=Math.min(v('o'+i),100)/100;
+  if(r){areas++;t.s.forEach(x=>sys.add(x))}
+  const mult=(1+Math.min(yrs,15)*0.05)*(1+Math.log2(1+t.s.length/3)*0.2)*(1+link*2*depthM+out*3);
+  const val=r*yieldR*b*mult;parts.push(val);value+=val;proc+=r*c*piiMult;nrec+=r;wy+=r*yrs;wl+=r*link});
+ parts.forEach((p,i)=>$('s'+i).textContent=value&&on[i]?pct(p/value):'–');
+ const hist=nrec?wy/nrec:0,linkAvg=nrec?wl/nrec:0,tools=sys.size;
+ const scar=Math.min(1,0.3*indScar+0.15*Math.min(hist/10,1)+0.15*Math.min(tools/20,1)+0.2*Math.min(linkAvg/0.5,1)+0.1*Math.min(depth/15,1)+0.1*st.excl);
+ const buyerM={top2:1.35,other:1.0,ent:0.7}[st.buyer],exclM=st.excl?1.9:1;
+ const wtp=0.33*value*indMult*(1+scar*1.2)*buyerM*exclM; // 0.33 calibrates the sample to past deal prices
+ $('derived').innerHTML=[['Distinct systems',tools],['Avg history',hist.toFixed(1)+' yrs'],['Avg cross-system linked',pct(linkAvg)],['Scarcity score',Math.round(scar*100)+' / 100']].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ const share=0.18+0.27*scar,fixed=250e3;
+ // suppliers are paid a share of the data's fair value (before buyer and exclusivity premiums)
+ const supplier=share*wtp/(buyerM*exclM),base=supplier+proc+fixed;
+ const cost=()=>base,priceAt=m=>base/Math.max(0.05,1-m),margin=P=>P>0?(P-base)/P:0;
+ const q=v('q')/100,k=v('k');
+ const rivals=['bid0','bid1','bid2'].map(id=>v(id)*1e6).filter(x=>x>0);
+ // the buyer's reference price blends what the data is worth to them with the best rival offer
+ const anchor=rivals.length?0.5*wtp+0.5*Math.min(...rivals)*q:wtp;
+ const win=P=>{const a=1/(1+Math.exp(k*(P/anchor-1)));return P>wtp*1.25?a*0.3:a};
+ const ev=P=>win(P)*(P-cost(P));
+ const floor=priceAt(v('mm')/100),target=priceAt(v('tm')/100);
+ let best=floor,bv=-Infinity;const lo=floor*0.6,hi=Math.max(target,wtp,anchor)*1.4;
+ for(let i=0;i<=300;i++){const P=lo+(hi-lo)*i/300;if(P<floor)continue;const e=ev(P);if(e>bv){bv=e;best=P}}
+ const term=v('term'),refR=v('ref')/100,disc=v('disc')/100,churn=v('churn')/100;
+ const refreshVal=P=>P*refR*1.15;
+ const tcvPre=P=>P+refreshVal(P)*term*(1-disc);
+ const tcvPay=P=>{let s=P,alive=1;for(let m=1;m<=term;m++){alive*=1-churn;s+=alive*refreshVal(P)*1.1}return s};
+ const refCost=Math.min(.9,share+proc/Math.max(value,1)*0.6);
+ const tcvMargin=(P,t)=>(P-cost(P)+(t-P)*(1-refCost))/t;
+ M={wtp,floor,target,best,cost,margin,win,ev,rivals,anchor,lo,hi,share,scar,q,tcvPre,tcvPay,tcvMargin,term,disc,refR,churn,nrec,indK};
+ [['tm','%'],['term',' mo'],['depth',''],['dup','%'],['miss','%'],['ref','%'],['disc','%'],['churn','%'],['mm','%'],['q','%'],['k','']].forEach(([id,u])=>$('o_'+id).textContent=v(id)+u);
+ const offer=Math.max(target,best,floor); // open at the best-profit price, never below the target margin
+ M.offer=offer;
+ const H=history(offer);
+ recs(offer,H);strat(offer);draw();drawHist(offer,H);
+}
+function similar(d){const recM=M.nrec/1e6;return (!hf.ind||d.ind===M.indK)&&(!hf.buyer||d.buyer===st.buyer)&&(!hf.size||(d.rec>=recM*0.5&&d.rec<=recM*1.5))}
+function history(offer){
+ const sim=deals.filter(similar),won=sim.filter(d=>d.won),lost=sim.filter(d=>!d.won);
+ const mw=med(won.map(d=>d.price))*1e6,ml=med(lost.map(d=>d.price))*1e6;
+ return {sim,won,lost,mw,ml,rate:sim.length?won.length/sim.length:0};
+}
+function histText(offer,H){
+ if(H.sim.length<3)return `History check: only ${H.sim.length} similar past deal${H.sim.length===1?'':'s'} match the filters, too few to lean on. Loosen the filters on the chart.`;
+ let s=`History check: ${H.won.length} of ${H.sim.length} similar deals won (${pct(H.rate)}). Won deals closed at a median ${fmt(H.mw)}`;
+ if(H.lost.length)s+=`, lost deals asked a median ${fmt(H.ml)}`;
+ const vs=H.mw?offer/H.mw-1:0;
+ s+=`. Today's offer is ${Math.abs(Math.round(vs*100))}% ${vs>=0?'above':'below'} the won median`;
+ if(H.lost.length&&offer>=H.ml)s+=', and at or above where similar deals were lost';
+ return s+'.';
+}
+function risks(P,kind,H){
+ const r=[];const w=M.win(P);
+ const gap=P/M.best-1;
+ if(Math.abs(gap)>0.15)r.push(`price is ${Math.round(Math.abs(gap)*100)}% ${gap>0?'above':'below'} the best-expected-profit price of ${fmt(M.best)}`);
+ if(H.lost.length>=2&&P>=H.ml)r.push('price sits where similar deals were lost before');
+ if(st.buyer==='top2')r.push('buyer concentration and leverage (top-two labs can source directly)');
+ if(st.excl)r.push('exclusivity forfeits resale to other labs');
+ if(w<0.45)r.push(`win odds only ${pct(w)} against rival bids`);
+ if(M.scar>0.55)r.push('re-identification risk in sensitive, scarce data');
+ if(M.share>0.33)r.push(`supplier payout of ${pct(M.share)} squeezes margin if suppliers renegotiate`);
+ if(kind==='pay'&&M.churn>0.04)r.push(`refresh churn of ${pct(M.churn)} a month erodes recurring revenue`);
+ if(kind==='pre'&&M.term>18)r.push(`${M.term}-month lock-in limits repricing as data value rises`);
+ if(!r.length)r.push('data value decay over the term');
+ return r.slice(0,3).join('; ');
+}
+function recs(offer,H){
+ const preP=offer,payP=offer*1.08,preTCV=M.tcvPre(preP),payTCV=M.tcvPay(payP);
+ const opts=[
+  ['Option A',preP,`a prepaid ${M.term}-month lock-in with ${pct(M.refR)} monthly refreshes included at a ${pct(M.disc)} discount (contract value ${fmt(preTCV)})`,M.tcvMargin(preP,preTCV),'pre',preTCV],
+  ['Option B',payP,`one-time access plus pay-as-you-go monthly refreshes (expected contract value ${fmt(payTCV)} after churn)`,M.tcvMargin(payP,payTCV),'pay',payTCV]];
+ const better=opts[0][5]*opts[0][3]>=opts[1][5]*opts[1][3]?0:1;
+ const who={top2:'a top-two lab',other:'another frontier lab',ent:'an enterprise buyer'}[st.buyer];
+ $('headline').textContent=`Lead with ${opts[better][0]} for ${who}: ${fmt(opts[better][1])} up front, walk away below ${fmt(M.floor)}`;
+ $('recs').innerHTML=opts.map(([n,P,s,tm,k],i)=>`<div class="opt"><b>${n}${i===better?' · preferred':''}</b><p>Offer at <strong>${fmt(P)}</strong> for <strong>${pct(M.margin(P))}</strong> margin with ${s}, and a walk-away price of <strong>${fmt(M.floor)}</strong> for <strong>${pct(M.margin(M.floor))}</strong>.</p><span class="risk">Key risks: ${risks(P,k,H)}.</span></div>`).join('');
+ $('histline').textContent=histText(opts[better][1],H);
+ const o=opts[better];
+ $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Win odds',pct(M.win(o[1]))],['Contract value',fmt(o[5])]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+}
+function strat(offer){
+ const rows=[['Premium anchor',M.wtp*1.1],['Our offer',offer],['Target margin',M.target],['Best expected profit',M.best],
+  ...(M.rivals.length?[['Match best rival',M.anchor],['Undercut rival 5%',M.anchor*0.95]]:[]),['Walk-away',M.floor]];
+ const be=Math.max(...rows.map(r=>M.ev(r[1])));
+ $('strat').tBodies[0].innerHTML=rows.map(([n,P])=>{const m=M.margin(P);
+  return `<tr class="${M.ev(P)===be?'best':''}"><td>${n}${P<M.floor?' <span class="pill" style="color:var(--bad)">below floor</span>':''}</td><td>${fmt(P)}</td><td style="color:${m<0?'var(--bad)':'inherit'}">${pct(m)}</td><td>${pct(M.win(P))}</td><td>${fmt(M.ev(P))}</td><td>${fmt(M.tcvPre(P))}</td><td>${fmt(M.tcvPay(P))}</td></tr>`}).join('');
+}
+const svg=$('chart'),hsvg=$('hchart');
+function draw(){
+ if(!M)return;const W=svg.clientWidth,H=svg.clientHeight,pl=W<520?8:56,pr=12,pt=16,pb=30;
+ const n=120,xs=[],ys=[];for(let i=0;i<=n;i++){const P=M.lo+(M.hi-M.lo)*i/n;xs.push(P);ys.push(M.ev(P))}
+ const ymax=Math.max(...ys)*1.15||1,ymin=Math.min(0,...ys);
+ const X=P=>pl+(P-M.lo)/(M.hi-M.lo)*(W-pl-pr),Y=e=>pt+(1-(e-ymin)/(ymax-ymin))*(H-pt-pb);
+ const path=xs.map((P,i)=>(i?'L':'M')+X(P).toFixed(1)+','+Y(ys[i]).toFixed(1)).join('');
+ let g='';for(let i=0;i<=4;i++){const e=ymin+(ymax-ymin)*i/4,y=Y(e);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--rule)"/>`+(W>=520?`<text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(e)}</text>`:'')}
+ for(let i=0;i<=4;i++){const P=M.lo+(M.hi-M.lo)*i/4;g+=`<text x="${X(P)}" y="${H-8}" text-anchor="${i===0?'start':i===4?'end':'middle'}" font-size="12" fill="var(--mute)">${fmt(P)}</text>`}
+ const off=M.offer;
+ const mk=(P,col,dash,lab,yo)=>{const x=X(P);if(x<pl||x>W-pr)return'';const anc=x>W*0.7?'end':'start',dx=anc==='end'?-5:5;return `<line x1="${x}" x2="${x}" y1="${pt}" y2="${H-pb}" stroke="${col}" stroke-width="${dash?1.5:2}" ${dash?'stroke-dasharray="5 4"':''}/><text x="${x+dx}" y="${pt+12+yo}" text-anchor="${anc}" font-size="12" font-weight="600" fill="${col}">${lab}</text>`};
+ const rv=M.rivals.map(r=>{const x=X(r*M.q);return x>=pl&&x<=W-pr?`<line x1="${x}" x2="${x}" y1="${H-pb-14}" y2="${H-pb}" stroke="var(--mute)" stroke-width="3"/>`:''}).join('');
+ svg.innerHTML=g+`<path d="${path}L${X(M.hi)},${Y(0)}L${X(M.lo)},${Y(0)}Z" fill="var(--teal)" opacity=".12"/><path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>`+rv+
+  mk(M.floor,'var(--warn)',1,'Walk-away',18)+mk(off,'var(--teal)',0,'Offer '+fmt(off),0)+`<circle cx="${X(off)}" cy="${Y(M.ev(off))}" r="5" fill="var(--teal)"/>`;
+}
+function drawHist(offer){
+ if(!M)return;const W=hsvg.clientWidth,H=hsvg.clientHeight,pl=W<520?30:48,pr=14,pt=14,pb=30;
+ const recM=Math.max(M.nrec/1e6,0.1);
+ const xsAll=[...deals.map(d=>d.rec),recM],ysAll=[...deals.map(d=>d.price),offer/1e6,M.floor/1e6];
+ const x0=Math.log10(Math.min(...xsAll)*0.7),x1=Math.log10(Math.max(...xsAll)*1.4),y1=Math.max(...ysAll)*1.12;
+ const X=r=>pl+(Math.log10(r)-x0)/(x1-x0)*(W-pl-pr),Y=p=>pt+(1-p/y1)*(H-pt-pb);
+ let g='';const ystep=y1>8?2:1;
+ for(let p=0;p<=y1;p+=ystep){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--rule)"/><text x="${pl-6}" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="var(--mute)">$${p}M</text>`}
+ for(const t of [1,3,10,30,100,300,1000]){const x=X(t);if(x<pl+10||x>W-pr-10)continue;if(W<520&&![1,10,100,1000].includes(t))continue;g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}M</text>`}
+ // similar-size band
+ if(hf.size)g+=`<rect x="${X(recM*0.5)}" y="${pt}" width="${Math.max(0,X(recM*1.5)-X(recM*0.5))}" height="${H-pt-pb}" fill="var(--tint)"/>`;
+ const dots=deals.map(d=>{const s=similar(d),col=s?(d.won?'var(--ok)':'var(--bad)'):'var(--rule)';
+  return `<circle cx="${X(d.rec)}" cy="${Y(d.price)}" r="${s?6:4.5}" fill="${col}" ${s?'':'opacity=".9"'}><title>${esc(IND[d.ind][0])}, ${esc(d.buyer)}, ${d.rec}M records, $${d.price}M, ${d.won?'won':'lost'}</title></circle>`}).join('');
+ const ox=X(recM),oy=Y(offer/1e6),fy=Y(M.floor/1e6),anc=ox>W*0.7?'end':'start',dx=anc==='end'?-10:10;
+ const me=`<line x1="${ox}" x2="${ox}" y1="${oy}" y2="${fy}" stroke="var(--teal)" stroke-width="2" stroke-dasharray="4 3"/><rect x="${ox-7}" y="${oy-7}" width="14" height="14" fill="var(--teal)" transform="rotate(45 ${ox} ${oy})"/><line x1="${ox-7}" x2="${ox+7}" y1="${fy}" y2="${fy}" stroke="var(--warn)" stroke-width="2.5"/>`+
+  `<text x="${ox+dx}" y="${oy+4}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--teal)">Offer</text><text x="${ox+dx}" y="${fy+4}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--warn)">Walk-away</text>`;
+ hsvg.innerHTML=g+dots+me;
+}
+const ro=new ResizeObserver(()=>{draw();drawHist(M.offer)});ro.observe(svg);ro.observe(hsvg);
+calc();
+}
+</script>
+</body></html>
