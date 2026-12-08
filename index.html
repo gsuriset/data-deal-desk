@@ -291,8 +291,20 @@ function recs(offer,H){
  const better=opts[0][5]*opts[0][3]>=opts[1][5]*opts[1][3]?0:1;
  const who={top2:'a top-two lab',other:'another frontier lab',ent:'an enterprise buyer'}[st.buyer];
  $('headline').textContent=`Lead with ${opts[better][0]} for ${who}: ${fmt(opts[better][1])} up front, walk away below ${fmt(M.floor)}`;
- $('recs').innerHTML=opts.map(([n,P,s,tm,k],i)=>`<div class="opt"><b>${n}${i===better?' · preferred':''}</b><p>Offer at <strong>${fmt(P)}</strong> for <strong>${pct(M.margin(P))}</strong> margin with ${s}, and a walk-away price of <strong>${fmt(M.floor)}</strong> for <strong>${pct(M.margin(M.floor))}</strong>.</p><span class="risk">Key risks: ${risks(P,k,H)}.</span></div>`).join('');
- $('histline').textContent=histText(opts[better][1],H);
+ const why=P=>{
+  const s=[];
+  // seller side vs the rival bid to the supplier
+  if(M.salt>0)s.push(M.beatRival?`Seller payout beats the ${fmt(M.salt)} rival bid by 5%`:`Seller payout is ${pct(M.supplier/M.salt-1)} above the ${fmt(M.salt)} rival bid`);
+  else s.push('No rival bid for the supply, so the seller gets the standard scarcity-based share');
+  // buyer side vs rival prices to the buyer
+  if(M.rivals.length){const r=Math.min(...M.rivals),d=P/r-1;s.push(`buyer price is ${pct(Math.abs(d))} ${d>=0?'above':'below'} the ${fmt(r)} rival price to the buyer, justified by a ${pct(M.q-1)} quality edge`)}
+  // history
+  if(H.sim.length>=3){const d=H.mw?P/H.mw-1:0;s.push(`${H.won.length} of ${H.sim.length} similar past deals won at a median ${fmt(H.mw)}${H.lost.length?`, lost at a median ${fmt(H.ml)}`:''}, so this price is ${pct(Math.abs(d))} ${d>=0?'above':'below'} the won median`)}
+  else s.push(`only ${H.sim.length} similar past deal${H.sim.length===1?'':'s'}, too few to benchmark`);
+  return s.join('; ')+'.';
+ };
+ $('recs').innerHTML=opts.map(([n,P,s,tm,k],i)=>`<div class="opt"><b>${n}${i===better?' · preferred':''}</b><p>Pay the seller <strong>${fmt(M.supplier)}</strong> and offer the buyer <strong>${fmt(P)}</strong> for <strong>${pct(M.margin(P))}</strong> margin with ${s}. Walk away below <strong>${fmt(M.floor)}</strong> (${pct(M.margin(M.floor))} margin).</p><span class="risk"><strong>Why:</strong> ${why(P)}</span><span class="risk">Key risks: ${risks(P,k,H)}.</span></div>`).join('');
+ $('histline').textContent='';
  const o=opts[better];
  glance(o);
  $('kpis').innerHTML=[[o[0]+' upfront',fmt(o[1])],['Walk-away',fmt(M.floor)],['Buyer win odds',pct(M.win(o[1]))],['Seller win odds',pct(M.sw)],['Deal closes (both)',pct(M.win(o[1])*M.sw)],['Contract value',fmt(o[5])]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
